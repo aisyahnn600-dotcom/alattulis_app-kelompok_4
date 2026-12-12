@@ -1,0 +1,33 @@
+
+name: alattulis_app
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  sqflite: ^2.4.7
+  path: ^1.9.1
+  shared_preferences: ^2.5.6
+  intl: ^0.20.3
+  sqflite_common_ffi_web: ^1.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Logo aplikasi ATK Mart
+  assets:
+    - assets/images/atk_mart_logo.png
