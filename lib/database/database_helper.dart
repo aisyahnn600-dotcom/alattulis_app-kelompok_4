@@ -1,14 +1,18 @@
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import '../models/produk.dart';
+import '../models/karyawan.dart';
+import '../models/pelanggan.dart';
 
 class DatabaseHelper {
   DatabaseHelper._privateConstructor();
 
-  static final DatabaseHelper instance = DatabaseHelper._privateConstructor();
+  static final DatabaseHelper instance =
+      DatabaseHelper._privateConstructor();
 
   static Database? _database;
 
@@ -37,10 +41,14 @@ class DatabaseHelper {
 
     return await openDatabase(
       dbPath,
-      version: 2,
+      version: 4,
       onCreate: (db, version) async {
         await _buatTabelProduk(db);
+        await _buatTabelKaryawan(db);
+        await _buatTabelPelanggan(db);
+
         await _isiDataAwal(db);
+        await _isiDataAwalKaryawan(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -50,7 +58,16 @@ class DatabaseHelper {
           ''');
         }
 
+        if (oldVersion < 3) {
+          await _buatTabelKaryawan(db);
+        }
+
+        if (oldVersion < 4) {
+          await _buatTabelPelanggan(db);
+        }
+
         await _isiDataAwal(db);
+        await _isiDataAwalKaryawan(db);
       },
     );
   }
@@ -72,10 +89,41 @@ class DatabaseHelper {
     debugPrint('Tabel produk berhasil dibuat!');
   }
 
-  // Memasukkan data awal
+  // Membuat tabel karyawan
+  Future<void> _buatTabelKaryawan(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS karyawan (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama_karyawan TEXT NOT NULL,
+        pin TEXT NOT NULL,
+        peran TEXT NOT NULL
+      )
+    ''');
+
+    debugPrint('Tabel karyawan berhasil dibuat!');
+  }
+
+  // Membuat tabel pelanggan
+  Future<void> _buatTabelPelanggan(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pelanggan (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kode_pelanggan TEXT NOT NULL UNIQUE,
+        nama_pelanggan TEXT NOT NULL,
+        nomor_wa TEXT NOT NULL,
+        alamat TEXT NOT NULL,
+        latitude REAL,
+        longitude REAL,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    debugPrint('Tabel pelanggan berhasil dibuat!');
+  }
+
+  // Memasukkan data awal produk
   Future<void> _isiDataAwal(Database db) async {
-    final jumlah =
-        Sqflite.firstIntValue(
+    final jumlah = Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM produk'),
         ) ??
         0;
@@ -92,6 +140,34 @@ class DatabaseHelper {
 
     debugPrint('Data awal produk berhasil dimasukkan!');
   }
+
+  // Memasukkan data awal karyawan
+  Future<void> _isiDataAwalKaryawan(Database db) async {
+    final jumlah = Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM karyawan'),
+        ) ??
+        0;
+
+    if (jumlah > 0) return;
+
+    await db.insert('karyawan', {
+      'nama_karyawan': 'Ahmad Kasir',
+      'pin': '1234',
+      'peran': 'Kasir',
+    });
+
+    await db.insert('karyawan', {
+      'nama_karyawan': 'Siti Supervisor',
+      'pin': '8888',
+      'peran': 'Manajer',
+    });
+
+    debugPrint('Data awal karyawan berhasil dimasukkan!');
+  }
+
+  // ==========================================
+  // CRUD PRODUK
+  // ==========================================
 
   // Menambahkan produk
   Future<int> tambahProduk({
@@ -144,8 +220,21 @@ class DatabaseHelper {
   // Mengambil semua produk
   Future<List<Produk>> ambilSemuaProduk() async {
     final db = await database;
-
     final hasil = await db.query('produk', orderBy: 'id DESC');
+
+    return hasil.map((data) => Produk.fromMap(data)).toList();
+  }
+
+  // Mencari produk
+  Future<List<Produk>> cariProduk(String kataKunci) async {
+    final db = await database;
+
+    final hasil = await db.query(
+      'produk',
+      where: 'nama LIKE ?',
+      whereArgs: ['%$kataKunci%'],
+      orderBy: 'id DESC',
+    );
 
     return hasil.map((data) => Produk.fromMap(data)).toList();
   }
@@ -154,7 +243,138 @@ class DatabaseHelper {
   Future<int> hapusProduk(int id) async {
     final db = await database;
 
-    return await db.delete('produk', where: 'id = ?', whereArgs: [id]);
+    return await db.delete(
+      'produk',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // ==========================================
+  // CRUD KARYAWAN
+  // ==========================================
+
+  // CREATE: Menambahkan karyawan
+  Future<int> insertKaryawan(Karyawan karyawan) async {
+    final db = await database;
+    return await db.insert('karyawan', karyawan.toMap());
+  }
+
+  // READ: Mengambil semua karyawan
+  Future<List<Karyawan>> getAllKaryawan() async {
+    final db = await database;
+
+    final hasil = await db.query(
+      'karyawan',
+      orderBy: 'id ASC',
+    );
+
+    return hasil.map((data) => Karyawan.fromMap(data)).toList();
+  }
+
+  // UPDATE: Mengubah data karyawan
+  Future<int> updateKaryawan(Karyawan karyawan) async {
+    final db = await database;
+
+    return await db.update(
+      'karyawan',
+      karyawan.toMap(),
+      where: 'id = ?',
+      whereArgs: [karyawan.id],
+    );
+  }
+
+  // DELETE: Menghapus karyawan
+  Future<int> deleteKaryawan(int id) async {
+    final db = await database;
+
+    return await db.delete(
+      'karyawan',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // ==========================================
+  // CRUD PELANGGAN
+  // ==========================================
+
+  // CREATE: Menambahkan pelanggan
+  Future<int> insertPelanggan(Pelanggan pelanggan) async {
+    final db = await database;
+
+    return await db.insert(
+      'pelanggan',
+      pelanggan.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  // READ: Mengambil semua pelanggan
+  Future<List<Pelanggan>> getAllPelanggan() async {
+    final db = await database;
+
+    final hasil = await db.query(
+      'pelanggan',
+      orderBy: 'id DESC',
+    );
+
+    return hasil.map((data) => Pelanggan.fromMap(data)).toList();
+  }
+
+  // SEARCH: Mencari pelanggan
+  Future<List<Pelanggan>> searchPelanggan(String kataKunci) async {
+    final db = await database;
+
+    final hasil = await db.query(
+      'pelanggan',
+      where: '''
+        nama_pelanggan LIKE ?
+        OR nomor_wa LIKE ?
+        OR kode_pelanggan LIKE ?
+      ''',
+      whereArgs: [
+        '%$kataKunci%',
+        '%$kataKunci%',
+        '%$kataKunci%',
+      ],
+      orderBy: 'id DESC',
+    );
+
+    return hasil.map((data) => Pelanggan.fromMap(data)).toList();
+  }
+
+  // UPDATE: Mengubah data pelanggan
+  Future<int> updatePelanggan(Pelanggan pelanggan) async {
+    final db = await database;
+
+    return await db.update(
+      'pelanggan',
+      pelanggan.toMap(),
+      where: 'id = ?',
+      whereArgs: [pelanggan.id],
+    );
+  }
+
+  // DELETE: Menghapus pelanggan
+  Future<int> deletePelanggan(int id) async {
+    final db = await database;
+
+    return await db.delete(
+      'pelanggan',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  // Menghitung jumlah pelanggan
+  Future<int> countPelanggan() async {
+    final db = await database;
+
+    return Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM pelanggan'),
+        ) ??
+        0;
   }
 
   // Menutup database

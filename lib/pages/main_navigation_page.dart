@@ -1,16 +1,20 @@
+
 import 'package:flutter/material.dart';
 
 import 'dashboard_page.dart';
+import 'profil_toko_page.dart';
 
 // Halaman utama navigasi ATK Mart
 class MainNavigationPage extends StatefulWidget {
   const MainNavigationPage({super.key});
 
   @override
-  State<MainNavigationPage> createState() => _MainNavigationPageState();
+  State<MainNavigationPage> createState() =>
+      _MainNavigationPageState();
 }
 
-class _MainNavigationPageState extends State<MainNavigationPage> {
+class _MainNavigationPageState
+    extends State<MainNavigationPage> {
   // Menyimpan indeks menu yang sedang aktif
   int _currentIndex = 0;
 
@@ -36,21 +40,18 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           'pada tahap berikutnya.',
     ),
 
-    MenuPlaceholderPage(
-      title: 'Toko',
-      icon: Icons.store,
-      description: 'Informasi identitas dan lokasi toko ATK Mart.',
-      note:
-          'Fitur profil dan pengaturan toko akan dikembangkan '
-          'pada tahap berikutnya.',
-    ),
+    // Tab Toko: Profil Toko dan Kelola Karyawan P12
+    ProfilTokoPage(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       // Menampilkan halaman sesuai menu yang dipilih
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ),
 
       // Navigasi bawah empat menu
       bottomNavigationBar: Container(
@@ -63,7 +64,6 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
           ],
         ),
-
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
 
@@ -85,7 +85,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             fontSize: 11,
           ),
 
-          unselectedLabelStyle: const TextStyle(fontSize: 10),
+          unselectedLabelStyle:
+              const TextStyle(fontSize: 10),
 
           items: const [
             BottomNavigationBarItem(
@@ -138,7 +139,6 @@ class MenuPlaceholderPage extends StatelessWidget {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -148,7 +148,11 @@ class MenuPlaceholderPage extends StatelessWidget {
                   color: const Color(0xFFE6EDF8),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Icon(icon, size: 65, color: const Color(0xFF173B73)),
+                child: Icon(
+                  icon,
+                  size: 65,
+                  color: const Color(0xFF173B73),
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -167,7 +171,10 @@ class MenuPlaceholderPage extends StatelessWidget {
               Text(
                 description,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15, color: Colors.black87),
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Colors.black87,
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -177,12 +184,17 @@ class MenuPlaceholderPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.amber.shade50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade200),
+                  border: Border.all(
+                    color: Colors.amber.shade200,
+                  ),
                 ),
                 child: Text(
                   note,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
             ],
