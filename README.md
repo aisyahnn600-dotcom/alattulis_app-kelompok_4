@@ -1,17 +1,32 @@
-# alattulis_app
 
-A new Flutter project.
+# ATK Mart
 
-## Getting Started
+Aplikasi manajemen toko alat tulis berbasis Flutter.
 
-This project is a starting point for a Flutter application.
+## Deskripsi
+ATK Mart merupakan aplikasi yang dirancang untuk membantu pengelolaan produk pada toko alat tulis, mulai dari informasi barang, harga, kategori, stok, hingga diskon produk.
 
-A few resources to get you started if this is your first Flutter project:
+## Fitur Aplikasi
+- Menampilkan katalog produk ATK.
+- Menambahkan produk baru.
+- Mengedit informasi produk.
+- Menghapus produk.
+- Mengelola stok barang.
+- Mengelola kategori produk.
+- Mengatur diskon produk.
+- Menyimpan data menggunakan SQLite.
+- Menampilkan ringkasan penjualan simulasi.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Teknologi
+- Flutter
+- Dart
+- SQLite
+- sqflite
+- sqflite_common_ffi_web
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Pengembang
+Kelompok 4
+
+## Platform
+- Web
+- Android
