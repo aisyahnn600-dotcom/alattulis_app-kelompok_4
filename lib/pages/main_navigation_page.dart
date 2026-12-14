@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 
 import 'dashboard_page.dart';
+import 'transaksi_pos_page.dart';
+import 'riwayat_transaksi_page.dart';
 import 'profil_toko_page.dart';
 
 // Halaman utama navigasi ATK Mart
@@ -9,38 +10,25 @@ class MainNavigationPage extends StatefulWidget {
   const MainNavigationPage({super.key});
 
   @override
-  State<MainNavigationPage> createState() =>
-      _MainNavigationPageState();
+  State<MainNavigationPage> createState() => _MainNavigationPageState();
 }
 
-class _MainNavigationPageState
-    extends State<MainNavigationPage> {
+class _MainNavigationPageState extends State<MainNavigationPage> {
   // Menyimpan indeks menu yang sedang aktif
   int _currentIndex = 0;
 
   // Daftar empat halaman utama aplikasi
-  final List<Widget> _pages = const [
-    DashboardPage(),
+  final List<Widget> _pages = [
+    // 1. Beranda
+    const DashboardPage(),
 
-    MenuPlaceholderPage(
-      title: 'Kasir',
-      icon: Icons.point_of_sale,
-      description: 'Halaman transaksi penjualan ATK Mart.',
-      note:
-          'Fitur kasir dan pembayaran akan dikembangkan '
-          'pada Minggu 14.',
-    ),
+    // 2. Kasir POS
+    const TransaksiPosPage(),
 
-    MenuPlaceholderPage(
-      title: 'Riwayat',
-      icon: Icons.receipt_long,
-      description: 'Halaman riwayat transaksi dan laporan toko.',
-      note:
-          'Fitur riwayat dan laporan akan dikembangkan '
-          'pada tahap berikutnya.',
-    ),
+    // 3. Riwayat Transaksi
+    const RiwayatTransaksiPage(),
 
-    // Tab Toko: Profil Toko dan Kelola Karyawan P12
+    // 4. Profil Toko
     ProfilTokoPage(),
   ];
 
@@ -48,10 +36,7 @@ class _MainNavigationPageState
   Widget build(BuildContext context) {
     return Scaffold(
       // Menampilkan halaman sesuai menu yang dipilih
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _pages,
-      ),
+      body: IndexedStack(index: _currentIndex, children: _pages),
 
       // Navigasi bawah empat menu
       bottomNavigationBar: Container(
@@ -78,15 +63,14 @@ class _MainNavigationPageState
           backgroundColor: Colors.white,
 
           selectedItemColor: const Color(0xFF173B73),
-          unselectedItemColor: Colors.grey.shade500,
+          unselectedItemColor: Colors.grey,
 
           selectedLabelStyle: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 11,
           ),
 
-          unselectedLabelStyle:
-              const TextStyle(fontSize: 10),
+          unselectedLabelStyle: const TextStyle(fontSize: 10),
 
           items: const [
             BottomNavigationBarItem(
@@ -110,95 +94,6 @@ class _MainNavigationPageState
               label: 'Toko',
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// Widget halaman sementara untuk menu yang belum dikembangkan
-class MenuPlaceholderPage extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final String description;
-  final String note;
-
-  const MenuPlaceholderPage({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.description,
-    required this.note,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE6EDF8),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Icon(
-                  icon,
-                  size: 65,
-                  color: const Color(0xFF173B73),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF173B73),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Text(
-                description,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Colors.black87,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.amber.shade200,
-                  ),
-                ),
-                child: Text(
-                  note,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

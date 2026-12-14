@@ -1,34 +1,45 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/produk.dart';
 import '../models/karyawan.dart';
 import '../models/pelanggan.dart';
+import '../models/transaksi.dart';
 
 class DatabaseHelper {
   DatabaseHelper._privateConstructor();
 
-  static final DatabaseHelper instance =
-      DatabaseHelper._privateConstructor();
+  static final DatabaseHelper instance = DatabaseHelper._privateConstructor();
 
   static Database? _database;
 
-  // Mengakses database
+  // ==========================================
+  // AKSES DATABASE
+  // ==========================================
+
   Future<Database> get database async {
     if (_database != null) return _database!;
 
     if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWeb;
+    } else if (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
     }
 
     _database = await _initDatabase();
     return _database!;
   }
 
-  // Membuka database
+  // ==========================================
+  // INISIALISASI DATABASE
+  // ==========================================
+
   Future<Database> _initDatabase() async {
     final String dbPath;
 
@@ -41,15 +52,22 @@ class DatabaseHelper {
 
     return await openDatabase(
       dbPath,
-      version: 4,
+      version: 5,
+
+      onConfigure: (db) async {
+        await db.execute('PRAGMA foreign_keys = ON');
+      },
+
       onCreate: (db, version) async {
         await _buatTabelProduk(db);
         await _buatTabelKaryawan(db);
         await _buatTabelPelanggan(db);
+        await _buatTabelTransaksi(db);
 
         await _isiDataAwal(db);
         await _isiDataAwalKaryawan(db);
       },
+
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute('''
@@ -66,16 +84,23 @@ class DatabaseHelper {
           await _buatTabelPelanggan(db);
         }
 
+        if (oldVersion < 5) {
+          await _buatTabelTransaksi(db);
+        }
+
         await _isiDataAwal(db);
         await _isiDataAwalKaryawan(db);
       },
     );
   }
 
-  // Membuat tabel produk
+  // ==========================================
+  // MEMBUAT TABEL PRODUK
+  // ==========================================
+
   Future<void> _buatTabelProduk(Database db) async {
     await db.execute('''
-      CREATE TABLE produk (
+      CREATE TABLE IF NOT EXISTS produk (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nama TEXT NOT NULL,
         kategori TEXT NOT NULL,
@@ -89,7 +114,10 @@ class DatabaseHelper {
     debugPrint('Tabel produk berhasil dibuat!');
   }
 
-  // Membuat tabel karyawan
+  // ==========================================
+  // MEMBUAT TABEL KARYAWAN
+  // ==========================================
+
   Future<void> _buatTabelKaryawan(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS karyawan (
@@ -103,7 +131,10 @@ class DatabaseHelper {
     debugPrint('Tabel karyawan berhasil dibuat!');
   }
 
-  // Membuat tabel pelanggan
+  // ==========================================
+  // MEMBUAT TABEL PELANGGAN
+  // ==========================================
+
   Future<void> _buatTabelPelanggan(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS pelanggan (
@@ -121,9 +152,53 @@ class DatabaseHelper {
     debugPrint('Tabel pelanggan berhasil dibuat!');
   }
 
-  // Memasukkan data awal produk
+  // ==========================================
+  // MEMBUAT TABEL TRANSAKSI
+  // ==========================================
+
+  Future<void> _buatTabelTransaksi(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS transaksi (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nomor_faktur TEXT UNIQUE NOT NULL,
+        tanggal_transaksi TEXT NOT NULL,
+        id_karyawan INTEGER NOT NULL,
+        id_pelanggan INTEGER,
+        total_item INTEGER NOT NULL,
+        total_belanja REAL NOT NULL,
+        nominal_bayar REAL NOT NULL,
+        nominal_kembali REAL NOT NULL,
+        metode_pembayaran TEXT NOT NULL,
+        status_transaksi TEXT DEFAULT 'SELESAI'
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS detail_transaksi (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id_transaksi INTEGER NOT NULL,
+        id_produk INTEGER NOT NULL,
+        nama_produk TEXT NOT NULL,
+        harga_satuan REAL NOT NULL,
+        jumlah_qty INTEGER NOT NULL,
+        subtotal REAL NOT NULL,
+        FOREIGN KEY (id_transaksi)
+          REFERENCES transaksi (id)
+          ON DELETE CASCADE
+      )
+    ''');
+
+    debugPrint('Tabel transaksi berhasil dibuat!');
+    debugPrint('Tabel detail transaksi berhasil dibuat!');
+  }
+
+  // ==========================================
+  // DATA AWAL PRODUK
+  // ==========================================
+
   Future<void> _isiDataAwal(Database db) async {
-    final jumlah = Sqflite.firstIntValue(
+    final jumlah =
+        Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM produk'),
         ) ??
         0;
@@ -141,9 +216,13 @@ class DatabaseHelper {
     debugPrint('Data awal produk berhasil dimasukkan!');
   }
 
-  // Memasukkan data awal karyawan
+  // ==========================================
+  // DATA AWAL KARYAWAN
+  // ==========================================
+
   Future<void> _isiDataAwalKaryawan(Database db) async {
-    final jumlah = Sqflite.firstIntValue(
+    final jumlah =
+        Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM karyawan'),
         ) ??
         0;
@@ -169,7 +248,6 @@ class DatabaseHelper {
   // CRUD PRODUK
   // ==========================================
 
-  // Menambahkan produk
   Future<int> tambahProduk({
     required String nama,
     required String kategori,
@@ -190,7 +268,6 @@ class DatabaseHelper {
     });
   }
 
-  // Mengubah produk
   Future<int> ubahProduk({
     required int id,
     required String nama,
@@ -217,15 +294,14 @@ class DatabaseHelper {
     );
   }
 
-  // Mengambil semua produk
   Future<List<Produk>> ambilSemuaProduk() async {
     final db = await database;
+
     final hasil = await db.query('produk', orderBy: 'id DESC');
 
     return hasil.map((data) => Produk.fromMap(data)).toList();
   }
 
-  // Mencari produk
   Future<List<Produk>> cariProduk(String kataKunci) async {
     final db = await database;
 
@@ -239,40 +315,29 @@ class DatabaseHelper {
     return hasil.map((data) => Produk.fromMap(data)).toList();
   }
 
-  // Menghapus produk
   Future<int> hapusProduk(int id) async {
     final db = await database;
 
-    return await db.delete(
-      'produk',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('produk', where: 'id = ?', whereArgs: [id]);
   }
 
   // ==========================================
   // CRUD KARYAWAN
   // ==========================================
 
-  // CREATE: Menambahkan karyawan
   Future<int> insertKaryawan(Karyawan karyawan) async {
     final db = await database;
     return await db.insert('karyawan', karyawan.toMap());
   }
 
-  // READ: Mengambil semua karyawan
   Future<List<Karyawan>> getAllKaryawan() async {
     final db = await database;
 
-    final hasil = await db.query(
-      'karyawan',
-      orderBy: 'id ASC',
-    );
+    final hasil = await db.query('karyawan', orderBy: 'id ASC');
 
     return hasil.map((data) => Karyawan.fromMap(data)).toList();
   }
 
-  // UPDATE: Mengubah data karyawan
   Future<int> updateKaryawan(Karyawan karyawan) async {
     final db = await database;
 
@@ -284,22 +349,16 @@ class DatabaseHelper {
     );
   }
 
-  // DELETE: Menghapus karyawan
   Future<int> deleteKaryawan(int id) async {
     final db = await database;
 
-    return await db.delete(
-      'karyawan',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('karyawan', where: 'id = ?', whereArgs: [id]);
   }
 
   // ==========================================
   // CRUD PELANGGAN
   // ==========================================
 
-  // CREATE: Menambahkan pelanggan
   Future<int> insertPelanggan(Pelanggan pelanggan) async {
     final db = await database;
 
@@ -310,19 +369,14 @@ class DatabaseHelper {
     );
   }
 
-  // READ: Mengambil semua pelanggan
   Future<List<Pelanggan>> getAllPelanggan() async {
     final db = await database;
 
-    final hasil = await db.query(
-      'pelanggan',
-      orderBy: 'id DESC',
-    );
+    final hasil = await db.query('pelanggan', orderBy: 'id DESC');
 
     return hasil.map((data) => Pelanggan.fromMap(data)).toList();
   }
 
-  // SEARCH: Mencari pelanggan
   Future<List<Pelanggan>> searchPelanggan(String kataKunci) async {
     final db = await database;
 
@@ -333,18 +387,13 @@ class DatabaseHelper {
         OR nomor_wa LIKE ?
         OR kode_pelanggan LIKE ?
       ''',
-      whereArgs: [
-        '%$kataKunci%',
-        '%$kataKunci%',
-        '%$kataKunci%',
-      ],
+      whereArgs: ['%$kataKunci%', '%$kataKunci%', '%$kataKunci%'],
       orderBy: 'id DESC',
     );
 
     return hasil.map((data) => Pelanggan.fromMap(data)).toList();
   }
 
-  // UPDATE: Mengubah data pelanggan
   Future<int> updatePelanggan(Pelanggan pelanggan) async {
     final db = await database;
 
@@ -356,18 +405,12 @@ class DatabaseHelper {
     );
   }
 
-  // DELETE: Menghapus pelanggan
   Future<int> deletePelanggan(int id) async {
     final db = await database;
 
-    return await db.delete(
-      'pelanggan',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('pelanggan', where: 'id = ?', whereArgs: [id]);
   }
 
-  // Menghitung jumlah pelanggan
   Future<int> countPelanggan() async {
     final db = await database;
 
@@ -377,7 +420,196 @@ class DatabaseHelper {
         0;
   }
 
-  // Menutup database
+  // ==========================================
+  // SIMPAN TRANSAKSI POS
+  // ==========================================
+
+  Future<int> simpanTransaksi(
+    Transaksi transaksi,
+    List<DetailTransaksi> details,
+  ) async {
+    if (details.isEmpty) {
+      throw ArgumentError('Keranjang belanja masih kosong!');
+    }
+
+    if (transaksi.nominalBayar < transaksi.totalBelanja) {
+      throw ArgumentError('Nominal pembayaran tidak mencukupi!');
+    }
+
+    final db = await database;
+
+    return await db.transaction<int>((txn) async {
+      // Periksa stok seluruh barang sebelum transaksi disimpan.
+      for (final item in details) {
+        if (item.jumlahQty <= 0) {
+          throw StateError('Jumlah barang harus lebih dari nol!');
+        }
+
+        final produk = await txn.query(
+          'produk',
+          columns: ['stok'],
+          where: 'id = ?',
+          whereArgs: [item.idProduk],
+          limit: 1,
+        );
+
+        if (produk.isEmpty) {
+          throw StateError('Produk ${item.namaProduk} tidak ditemukan!');
+        }
+
+        final stok = (produk.first['stok'] as num).toInt();
+
+        if (stok < item.jumlahQty) {
+          throw StateError(
+            'Stok ${item.namaProduk} tidak mencukupi. '
+            'Stok tersedia: $stok',
+          );
+        }
+      }
+
+      // 1. Simpan transaksi induk.
+      final idTransaksi = await txn.insert('transaksi', transaksi.toMap());
+
+      // 2. Simpan detail dan potong stok.
+      for (final item in details) {
+        final detail = DetailTransaksi(
+          idTransaksi: idTransaksi,
+          idProduk: item.idProduk,
+          namaProduk: item.namaProduk,
+          hargaSatuan: item.hargaSatuan,
+          jumlahQty: item.jumlahQty,
+          subtotal: item.subtotal,
+        );
+
+        await txn.insert('detail_transaksi', detail.toMap());
+
+        // Potong stok hanya jika stok masih mencukupi.
+        final jumlahBerubah = await txn.rawUpdate(
+          '''
+          UPDATE produk
+          SET stok = stok - ?
+          WHERE id = ? AND stok >= ?
+          ''',
+          [item.jumlahQty, item.idProduk, item.jumlahQty],
+        );
+
+        if (jumlahBerubah != 1) {
+          throw StateError('Gagal memperbarui stok ${item.namaProduk}!');
+        }
+      }
+
+      return idTransaksi;
+    });
+  }
+
+  // ==========================================
+  // MENGAMBIL SEMUA TRANSAKSI
+  // ==========================================
+
+  Future<List<Transaksi>> getAllTransaksi() async {
+    final db = await database;
+
+    final hasil = await db.rawQuery('''
+      SELECT
+        t.*,
+        k.nama_karyawan AS nama_karyawan,
+        p.nama_pelanggan AS nama_pelanggan
+      FROM transaksi t
+      LEFT JOIN karyawan k
+        ON t.id_karyawan = k.id
+      LEFT JOIN pelanggan p
+        ON t.id_pelanggan = p.id
+      ORDER BY t.id DESC
+    ''');
+
+    return hasil.map((data) => Transaksi.fromMap(data)).toList();
+  }
+
+  // ==========================================
+  // MENGAMBIL DETAIL TRANSAKSI
+  // ==========================================
+
+  Future<List<DetailTransaksi>> getDetailTransaksi(int idTransaksi) async {
+    final db = await database;
+
+    final hasil = await db.query(
+      'detail_transaksi',
+      where: 'id_transaksi = ?',
+      whereArgs: [idTransaksi],
+      orderBy: 'id ASC',
+    );
+
+    return hasil.map((data) => DetailTransaksi.fromMap(data)).toList();
+  }
+
+  // ==========================================
+  // RINGKASAN OMZET HARI INI
+  // ==========================================
+
+  Future<Map<String, dynamic>> getRingkasanOmzetHariIni() async {
+    final db = await database;
+
+    final now = DateTime.now();
+
+    final todayPrefix =
+        '${now.year}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+
+    final hasil = await db.rawQuery(
+      '''
+      SELECT
+        COALESCE(SUM(total_belanja), 0) AS total_omzet,
+        COUNT(*) AS total_transaksi,
+        COALESCE(SUM(total_item), 0) AS total_item_terjual
+      FROM transaksi
+      WHERE tanggal_transaksi LIKE ?
+      AND status_transaksi = 'SELESAI'
+      ''',
+      ['$todayPrefix%'],
+    );
+
+    return {
+      'total_omzet': (hasil.first['total_omzet'] as num).toDouble(),
+      'total_transaksi': (hasil.first['total_transaksi'] as num).toInt(),
+      'total_item_terjual': (hasil.first['total_item_terjual'] as num).toInt(),
+    };
+  }
+
+  // ==========================================
+  // GENERATE NOMOR FAKTUR
+  // ==========================================
+
+  Future<String> generateNomorFaktur() async {
+    final db = await database;
+
+    final now = DateTime.now();
+
+    final dateCode =
+        '${now.year}'
+        '${now.month.toString().padLeft(2, '0')}'
+        '${now.day.toString().padLeft(2, '0')}';
+
+    final hasil = await db.rawQuery(
+      '''
+      SELECT COUNT(*) AS count_today
+      FROM transaksi
+      WHERE nomor_faktur LIKE ?
+      ''',
+      ['INV-$dateCode-%'],
+    );
+
+    final count = ((hasil.first['count_today'] as num?)?.toInt() ?? 0) + 1;
+
+    final counter = count.toString().padLeft(3, '0');
+
+    return 'INV-$dateCode-$counter';
+  }
+
+  // ==========================================
+  // MENUTUP DATABASE
+  // ==========================================
+
   Future<void> closeDatabase() async {
     if (_database != null) {
       await _database!.close();
