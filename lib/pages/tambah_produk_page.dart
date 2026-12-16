@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import '../helpers/thermal_receipt_helper.dart';
 
 import '../database/database_helper.dart';
 
@@ -19,6 +23,36 @@ class _TambahProdukPageState extends State<TambahProdukPage> {
 
   String? _kategoriTerpilih;
   bool _sedangMenyimpan = false;
+  bool _sedangMemilih = false;
+  String? _fotoBase64;
+  final ImagePicker _picker = ImagePicker();
+
+  Future<void> _pilihFoto(ImageSource source) async {
+    setState(() => _sedangMemilih = true);
+    try {
+      final foto = await _picker.pickImage(
+        source: source,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 75,
+      );
+      if (foto == null) return;
+      final bytes = await foto.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _fotoBase64 = 'data:${foto.mimeType ?? 'image/jpeg'};base64,${base64Encode(bytes)}';
+        _gambarController.clear();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memilih foto: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _sedangMemilih = false);
+    }
+  }
+
 
   final Color warnaUtama = const Color(0xFF1E3A8A);
 
@@ -58,9 +92,9 @@ class _TambahProdukPageState extends State<TambahProdukPage> {
         kategori: _kategoriTerpilih!,
         harga: harga,
         stok: stok,
-        gambarUrl: _gambarController.text.trim().isEmpty
+        gambarUrl: _fotoBase64 ?? (_gambarController.text.trim().isEmpty
             ? null
-            : _gambarController.text.trim(),
+            : _gambarController.text.trim()),
       );
 
       if (!mounted) return;
@@ -261,9 +295,49 @@ class _TambahProdukPageState extends State<TambahProdukPage> {
 
                       const SizedBox(height: 18),
 
+                      const Text('Foto Produk', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: ThermalReceiptHelper.buildProductImage(
+                          _fotoBase64 ?? _gambarController.text.trim(),
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS))
+                            OutlinedButton.icon(
+                              onPressed: _sedangMemilih || _sedangMenyimpan ? null : () => _pilihFoto(ImageSource.camera),
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: const Text('Kamera'),
+                            ),
+                          OutlinedButton.icon(
+                            onPressed: _sedangMemilih || _sedangMenyimpan ? null : () => _pilihFoto(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: const Text('Galeri'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _sedangMemilih || _sedangMenyimpan ? null : () => setState(() {
+                              _fotoBase64 = null;
+                              _gambarController.clear();
+                            }),
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Hapus Foto'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       // URL gambar
                       TextFormField(
                         controller: _gambarController,
+                        enabled: !_sedangMemilih && !_sedangMenyimpan,
+                        onChanged: (_) => setState(() => _fotoBase64 = null),
                         keyboardType: TextInputType.url,
                         decoration: _dekorasiInput(
                           'URL Gambar (Opsional)',
@@ -279,7 +353,7 @@ class _TambahProdukPageState extends State<TambahProdukPage> {
                         height: 52,
 
                         child: ElevatedButton.icon(
-                          onPressed: _sedangMenyimpan ? null : _simpanProduk,
+                          onPressed: _sedangMenyimpan || _sedangMemilih ? null : _simpanProduk,
 
                           icon: _sedangMenyimpan
                               ? const SizedBox(

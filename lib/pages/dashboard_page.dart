@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../database/database_helper.dart';
 import '../models/produk.dart';
+import '../helpers/thermal_receipt_helper.dart';
 import 'edit_produk_page.dart';
 import 'tambah_produk_page.dart';
 import 'kelola_pelanggan_page.dart';
@@ -212,34 +213,12 @@ class _DashboardPageState extends State<DashboardPage> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
+                ThermalReceiptHelper.buildProductImage(
                   produk.gambarUrl,
-                  fit: BoxFit.cover,
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) {
-                      return child;
-                    }
-
-                    return Container(
-                      color: Colors.grey.shade200,
-                      child: const Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    );
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      color: Colors.grey.shade200,
-                      child: const Center(
-                        child: Icon(
-                          Icons.image_not_supported,
-                          size: 40,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    );
-                  },
+                  width: double.infinity,
+                   fit: BoxFit.cover,
                 ),
+    
 
                 if (produk.diskonPersen > 0)
                   Positioned(

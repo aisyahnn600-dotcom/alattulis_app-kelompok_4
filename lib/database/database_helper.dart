@@ -577,6 +577,34 @@ class DatabaseHelper {
   }
 
   // ==========================================
+  // ANALITIK TOP PRODUK TERLARIS
+  // ==========================================
+
+  Future<List<Map<String, dynamic>>> getTopProdukTerlaris({
+    int limit = 5,
+  }) async {
+    final db = await database;
+
+    return await db.rawQuery(
+      '''
+      SELECT
+        d.id_produk,
+        d.nama_produk,
+        SUM(d.jumlah_qty) AS total_terjual,
+        SUM(d.subtotal) AS total_pendapatan
+      FROM detail_transaksi d
+      INNER JOIN transaksi t
+        ON d.id_transaksi = t.id
+      WHERE t.status_transaksi = 'SELESAI'
+      GROUP BY d.id_produk, d.nama_produk
+      ORDER BY total_terjual DESC
+      LIMIT ?
+      ''',
+      [limit],
+    );
+  }
+
+  // ==========================================
   // GENERATE NOMOR FAKTUR
   // ==========================================
 

@@ -236,43 +236,46 @@ class _ProfilTokoPageState extends State<ProfilTokoPage> {
                   ),
                 ],
               ),
-              child: ListTile(
-                leading: const CircleAvatar(
-                  radius: 20,
-                  backgroundColor: Color(0xFF0D9488),
-                  child: Icon(
-                    Icons.people_alt,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                title: const Text(
-                  'Data Pelanggan & Lokasi GPS',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-                subtitle: const Text(
-                  'Kelola member CRM dan navigasi rute pengantaran',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey,
-                  ),
-                ),
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: Color(0xFF1E3A8A),
-                ),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const KelolaPelangganPage(),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    radius: 20,
+                    backgroundColor: Color(0xFF0D9488),
+                    child: Icon(
+                      Icons.people_alt,
+                      color: Colors.white,
+                      size: 20,
                     ),
-                  );
-                },
+                  ),
+                  title: const Text(
+                    'Data Pelanggan & Lokasi GPS',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Kelola member CRM dan navigasi rute pengantaran',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                    color: Color(0xFF1E3A8A),
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const KelolaPelangganPage(),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
 
